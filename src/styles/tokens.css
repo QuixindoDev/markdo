@@ -1,0 +1,38 @@
+:root {
+  /* Core stationery palette */
+  --color-paper: #F8F7F4;
+  --color-paper-subtle: #F1EFEA;
+  --color-ink: #111111;
+  --color-ink-muted: #57554F;
+  --color-hairline: #DCDAD3;
+  --color-hairline-strong: #111111;
+  --color-accent: #FF4D00;
+  --color-accent-ink: #111111;
+  --color-error: #B42318;
+  --color-error-bg: #FEF3F2;
+
+  /* Typography */
+  --font-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Scale */
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-md: 14px;
+  --text-lg: 15px;
+  --text-xl: 22px;
+  --text-2xl: 26px;
+  --text-3xl: 32px;
+
+  /* Layout & Spacing */
+  --gutter-x: 40px;
+  --header-height: 72px;
+  --footer-height: 84px;
+  --radius-none: 0px;
+
+  /* Motion */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-logo: 420ms;
+}
