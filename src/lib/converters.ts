@@ -269,22 +269,44 @@ async function parseXlsx(buffer: ArrayBuffer, fileName: string, fileSizeBytes: n
 
   // Sheet names from workbook.xml
   const sheetNames: string[] = [];
+  const sheetRelIds: string[] = [];
   const wbFile = zip.files['xl/workbook.xml'];
   if (wbFile) {
     const wbXml = await wbFile.async('text');
     const wbDoc = parser.parseFromString(wbXml, 'application/xml');
     for (const sheet of Array.from(wbDoc.getElementsByTagName('sheet'))) {
       sheetNames.push(sheet.getAttribute('name') ?? `Sheet ${sheetNames.length + 1}`);
+      sheetRelIds.push(sheet.getAttribute('r:id') ?? '');
     }
   }
 
-  const sheetPaths = Object.keys(zip.files)
+  const relTargets = new Map<string, string>();
+  const relsFile = zip.files['xl/_rels/workbook.xml.rels'];
+  if (relsFile) {
+    const relsDoc = parser.parseFromString(await relsFile.async('text'), 'application/xml');
+    for (const rel of Array.from(relsDoc.getElementsByTagName('Relationship'))) {
+      const target = rel.getAttribute('Target') ?? '';
+      relTargets.set(
+        rel.getAttribute('Id') ?? '',
+        target.startsWith('/') ? target.slice(1) : `xl/${target}`
+      );
+    }
+  }
+  const orderedSheets = sheetRelIds
+    .map((id, i) => ({ path: relTargets.get(id) ?? '', name: sheetNames[i] }))
+    .filter(({ path }) => Boolean(zip.files[path]));
+
+  const fallbackPaths = Object.keys(zip.files)
     .filter((name) => /^xl\/worksheets\/sheet\d+\.xml$/.test(name))
     .sort((a, b) => {
       const numA = Number(a.match(/sheet(\d+)\.xml/)?.[1] ?? 0);
       const numB = Number(b.match(/sheet(\d+)\.xml/)?.[1] ?? 0);
       return numA - numB;
     });
+  const sheetPaths = orderedSheets.length
+    ? orderedSheets.map(({ path }) => path)
+    : fallbackPaths;
+  const titles = orderedSheets.length ? orderedSheets.map(({ name }) => name) : sheetNames;
 
   if (sheetPaths.length === 0) {
     throw new Error('No worksheets found in XLSX archive.');
@@ -337,7 +359,7 @@ async function parseXlsx(buffer: ArrayBuffer, fileName: string, fileSizeBytes: n
       return `| ${filled.join(' | ')} |`;
     };
 
-    const title = sheetNames[idx] ?? `Sheet ${idx + 1}`;
+    const title = titles[idx] ?? `Sheet ${idx + 1}`;
     const header = padRow(matrix[0]);
     const divider = `| ${Array(colCount).fill('---').join(' | ')} |`;
     const body = matrix.slice(1).map(padRow);

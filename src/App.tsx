@@ -86,9 +86,9 @@ export function App() {
     return () => window.removeEventListener('paste', handlePaste);
   }, [handleFileSelected, recordConversion]);
 
-  // Global drag-and-drop when already in the Markdown workspace
+  // Global drag-and-drop: a file dropped outside the dropzone must not make
+  // the browser navigate away and discard the session.
   useEffect(() => {
-    if (!result) return;
     const prevent = (event: DragEvent) => event.preventDefault();
     const handleWindowDrop = (event: DragEvent) => {
       event.preventDefault();
@@ -102,16 +102,25 @@ export function App() {
       window.removeEventListener('dragover', prevent);
       window.removeEventListener('drop', handleWindowDrop);
     };
-  }, [result, handleFileSelected]);
+  }, [handleFileSelected]);
 
   return (
     <div className="app-shell">
-      <Header onLogoClick={() => setResult(null)} />
+      <Header
+        onLogoClick={() => {
+          setResult(null);
+          setErrorMessage(null);
+        }}
+      />
 
       <main className="workspace-main">
         {result ? (
           <MarkdownWorkspace
             result={result}
+            isProcessing={isProcessing}
+            processingLabel={processingLabel}
+            errorMessage={errorMessage}
+            onDismissError={() => setErrorMessage(null)}
             onChangeMarkdown={(nextMarkdown) =>
               setResult((prev) => (prev ? { ...prev, markdown: nextMarkdown } : null))
             }

@@ -9,8 +9,8 @@ export interface ModelPreset {
 
 export const MODEL_PRESETS: ModelPreset[] = [
   {
-    id: 'claude-gpt4o',
-    label: 'Claude / GPT-4o',
+    id: 'claude-3-7',
+    label: 'Claude 3.7 (200k)',
     shortLabel: 'Claude 3.7 (200k)',
     contextWindow: 200_000,
   },
@@ -19,12 +19,6 @@ export const MODEL_PRESETS: ModelPreset[] = [
     label: 'GPT-4o (128k)',
     shortLabel: 'GPT-4o (128k)',
     contextWindow: 128_000,
-  },
-  {
-    id: 'claude-3-7',
-    label: 'Claude 3.7 (200k)',
-    shortLabel: 'Claude 3.7 (200k)',
-    contextWindow: 200_000,
   },
   {
     id: 'gemini-pro',

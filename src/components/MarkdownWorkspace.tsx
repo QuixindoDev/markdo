@@ -10,6 +10,10 @@ import {
 
 interface MarkdownWorkspaceProps {
   result: ConversionResult;
+  isProcessing: boolean;
+  processingLabel: string;
+  errorMessage: string | null;
+  onDismissError: () => void;
   onChangeMarkdown: (nextMarkdown: string) => void;
   onResetToDropzone: () => void;
   onFileSelected: (file: File) => void;
@@ -49,6 +53,10 @@ function formatSavingsBreakdown(
 
 export function MarkdownWorkspace({
   result,
+  isProcessing,
+  processingLabel,
+  errorMessage,
+  onDismissError,
   onChangeMarkdown,
   onResetToDropzone,
   onFileSelected,
@@ -208,6 +216,20 @@ export function MarkdownWorkspace({
           </button>
         </div>
       </div>
+
+      {isProcessing && (
+        <p className="workspace-notice" role="status">
+          {processingLabel}
+        </p>
+      )}
+      {errorMessage && (
+        <div className="inline-error-banner workspace-error" role="alert">
+          <span>{errorMessage}</span>
+          <button type="button" className="btn btn-compact btn-muted" onClick={onDismissError}>
+            Dismiss
+          </button>
+        </div>
+      )}
 
       <div className="pane-toolbar">
         <div className="pane-toolbar-meta">

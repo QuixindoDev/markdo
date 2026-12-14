@@ -365,6 +365,19 @@ textarea:focus-visible,
   max-width: 720px;
 }
 
+.workspace-notice {
+  margin: 0;
+  padding: 10px var(--gutter-x);
+  border-bottom: 1px solid var(--color-hairline);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.workspace-error {
+  max-width: none;
+  padding-inline: var(--gutter-x);
+}
+
 /* Single-Pane Converted Workspace */
 .converted-workspace {
   display: flex;

@@ -24,7 +24,7 @@ describe('markdownOptimizer', () => {
       'Page 3 of 4',
     ].join('\n');
 
-    const cleaned = optimizeMarkdown(raw);
+    const cleaned = optimizeMarkdown(raw, { pdf: true });
     expect(cleaned).not.toContain('ACME CORP INTERNAL');
     expect(cleaned).not.toContain('Page 1 of 4');
     expect(cleaned).toContain('lexical and dense retrieval.');
@@ -85,9 +85,18 @@ describe('markdownOptimizer', () => {
   });
 
   it('unwraps lowercase continuations without discarding standalone content numbers', () => {
-    expect(optimizeMarkdown('A sentence without punctuation\ncontinues here\n12')).toBe(
+    expect(optimizeMarkdown('A sentence without punctuation\ncontinues here\n12', { pdf: true })).toBe(
       'A sentence without punctuation continues here\n12\n'
     );
+  });
+
+  it('never drops or merges lines of plain data (CSV, JSON, lists)', () => {
+    const csv = 'name,status\nana,done\nrui,done\n';
+    expect(optimizeMarkdown(csv)).toBe(csv);
+    const json = '[\n  {\n    "ok": true\n  },\n  {\n    "ok": true\n  },\n  {\n    "ok": true\n  }\n]\n';
+    expect(optimizeMarkdown(json)).toBe(json);
+    const nested = '- one\n  - two\n  - same\n  - same\n  - same\n';
+    expect(optimizeMarkdown(nested)).toBe(nested);
   });
 
   it('strips standalone page numbers from PDF page boundaries', () => {
