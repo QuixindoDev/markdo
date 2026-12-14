@@ -9,21 +9,23 @@ import {
   type ConversionResult,
 } from './lib/converters';
 import { loadSampleDocument } from './lib/sampleDoc';
+import { addConversion, loadUsageStats } from './lib/usageStats';
 
 export function App() {
   const [result, setResult] = useState<ConversionResult | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingLabel, setProcessingLabel] = useState('Converting locally…');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [sessionTokensSaved, setSessionTokensSaved] = useState(0);
-  const [sessionDocsProcessed, setSessionDocsProcessed] = useState(0);
+  const [usage, setUsage] = useState(loadUsageStats);
 
   const recordConversion = useCallback((converted: ConversionResult) => {
     setResult(converted);
     setErrorMessage(null);
-    setSessionTokensSaved((prev) => prev + converted.metrics.savedTokens);
-    setSessionDocsProcessed((prev) => prev + 1);
-  }, []);
+    // The built-in sample is a demo, not the user's work.
+    if (!converted.isSample) {
+      setUsage(addConversion(usage, converted.metrics.savedTokens));
+    }
+  }, [usage]);
 
   const handleFileSelected = useCallback(
     async (file: File) => {
@@ -147,8 +149,8 @@ export function App() {
       </main>
 
       <ImpactFooter
-        sessionTokensSaved={sessionTokensSaved}
-        sessionDocsProcessed={sessionDocsProcessed}
+        tokensSaved={usage.tokensSaved}
+        docsProcessed={usage.docsProcessed}
       />
     </div>
   );

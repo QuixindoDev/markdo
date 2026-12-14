@@ -58,7 +58,7 @@ The context presets are reference budgets for comparison; they do not connect to
 
 ## Privacy and file limits
 
-Markdo reads and converts the selected file in your browser. The converter does not upload document contents to a Markdo conversion server. Files larger than **50 MB** are rejected by the client-side size limit.
+Markdo reads and converts the selected file in your browser. The converter does not upload document contents to a Markdo conversion server. The footer totals (tokens saved and documents processed) are kept in your browser's `localStorage`; no file names or contents are stored. Files larger than **50 MB** are rejected by the client-side size limit.
 
 This is a browser-based utility, not a full document-rendering or OCR suite. Complex layouts, charts, scanned pages, and format-specific features may not translate completely. Review the Markdown before relying on it.
 
