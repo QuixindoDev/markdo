@@ -51,7 +51,7 @@ PDF parsing does not perform OCR and does not embed extracted image pixels in th
 - Switch to a rendered Markdown preview.
 - Copy the result or download it as a `.md` file.
 - Compare the clean output with an estimated original token count and percentage saved.
-- Expand **Breakdown** for PDF page-overhead and omitted-image estimates, repeated headers/footers removed, and the selected model context preset.
+- Watch a progress bar while the file converts, then review a summary dialog with tokens saved, the PDF page-overhead and omitted-image estimates, repeated headers/footers removed, and the selected model context preset. Reopen it any time with **View savings**.
 - Check the output's estimated share of supported context windows: Claude / GPT-4o, GPT-4o, Claude 3.7, and Gemini 2.5.
 
 The context presets are reference budgets for comparison; they do not connect to or validate a model account.

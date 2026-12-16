@@ -161,3 +161,17 @@ describe('tokens & sampleDoc', () => {
     expect(metrics.repeatedArtifactsRemoved).toBe(2);
   });
 });
+
+describe('convertFile progress', () => {
+  it('reports increasing progress and returns the result', async () => {
+    const { convertFile } = await import('../converters');
+    const steps: number[] = [];
+    const result = await convertFile(new File(['a\nb\n'], 'notes.txt'), (fraction) =>
+      steps.push(fraction)
+    );
+    expect(result.markdown).toBe('a\nb\n');
+    expect(steps.length).toBeGreaterThan(1);
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
+    expect(Math.max(...steps)).toBeLessThanOrEqual(1);
+  });
+});

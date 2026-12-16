@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 import { formatBytes, type ConversionResult } from '../lib/converters';
+import { SavingsDialog } from './SavingsDialog';
 import {
   countTokens,
   formatContextShare,
@@ -10,8 +11,9 @@ import {
 
 interface MarkdownWorkspaceProps {
   result: ConversionResult;
-  isProcessing: boolean;
-  processingLabel: string;
+  summaryOpen: boolean;
+  onOpenSummary: () => void;
+  onCloseSummary: () => void;
   errorMessage: string | null;
   onDismissError: () => void;
   onChangeMarkdown: (nextMarkdown: string) => void;
@@ -21,40 +23,11 @@ interface MarkdownWorkspaceProps {
 
 type ViewMode = 'markdown' | 'preview';
 
-function formatSavingsBreakdown(
-  metrics: ConversionResult['metrics'],
-  format: ConversionResult['format'],
-  presetLabel: string
-): string[] {
-  const details = [
-    `${format === 'pdf' ? 'Direct PDF upload estimate' : 'Original input'}: ${metrics.originalTokens.toLocaleString()} tokens`,
-  ];
-
-  if (metrics.pdfOverheadTokens > 0) {
-    details.push(
-      `PDF structural/page overhead (~1,200 tokens per page): ${metrics.pdfOverheadTokens.toLocaleString()} tokens`
-    );
-  }
-  if (metrics.imageCount > 0) {
-    details.push(
-      `Omitted images: ${metrics.imageCount} (~${metrics.imageTokensSaved.toLocaleString()} estimated tokens)`
-    );
-  }
-  if (metrics.repeatedArtifactsRemoved > 0) {
-    details.push(
-      `Repeated headers/footers stripped: ${metrics.repeatedArtifactsRemoved} lines`
-    );
-  }
-
-  details.push(`Clean Markdown: ${metrics.cleanTokens.toLocaleString()} tokens`);
-  details.push(`Target model: ${presetLabel}`);
-  return details;
-}
-
 export function MarkdownWorkspace({
   result,
-  isProcessing,
-  processingLabel,
+  summaryOpen,
+  onOpenSummary,
+  onCloseSummary,
   errorMessage,
   onDismissError,
   onChangeMarkdown,
@@ -117,13 +90,6 @@ export function MarkdownWorkspace({
     URL.revokeObjectURL(url);
   };
 
-  const savingsHeadline = `Saved ${liveMetrics.savedTokens.toLocaleString()} tokens (-${liveMetrics.savedPercent}%) · ${liveMetrics.originalTokens.toLocaleString()} → ${liveMetrics.cleanTokens.toLocaleString()}`;
-  const savingsBreakdown = formatSavingsBreakdown(
-    { ...result.metrics, ...liveMetrics },
-    result.format,
-    selectedPreset.label
-  );
-
   return (
     <section className="converted-workspace" aria-label="Markdown output workspace">
       <input
@@ -138,17 +104,11 @@ export function MarkdownWorkspace({
         }}
       />
 
-      <div className="savings-banner" role="status" aria-live="polite">
+      <div className="savings-banner">
         <div className="savings-banner-copy">
-          <p className="savings-summary">{savingsHeadline}</p>
-          <details className="savings-breakdown">
-            <summary>Breakdown</summary>
-            <ul>
-              {savingsBreakdown.map((detail) => (
-                <li key={detail}>{detail}</li>
-              ))}
-            </ul>
-          </details>
+          <button type="button" className="btn btn-compact" onClick={onOpenSummary}>
+            View savings (-{liveMetrics.savedPercent}%)
+          </button>
           {result.warning && (
             <p className="conversion-warning" role="alert">
               {result.warning}
@@ -217,11 +177,6 @@ export function MarkdownWorkspace({
         </div>
       </div>
 
-      {isProcessing && (
-        <p className="workspace-notice" role="status">
-          {processingLabel}
-        </p>
-      )}
       {errorMessage && (
         <div className="inline-error-banner workspace-error" role="alert">
           <span>{errorMessage}</span>
@@ -308,6 +263,14 @@ export function MarkdownWorkspace({
           </div>
         )}
       </div>
+
+      <SavingsDialog
+        open={summaryOpen}
+        onClose={onCloseSummary}
+        result={result}
+        metrics={liveMetrics}
+        presetLabel={selectedPreset.label}
+      />
     </section>
   );
 }
