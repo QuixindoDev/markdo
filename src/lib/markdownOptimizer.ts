@@ -55,6 +55,11 @@ function createTurndown(): TurndownService {
   return td;
 }
 
+export interface OptimizeOptions {
+  /** PDF only: drop running headers/footers and rebuild wrapped paragraphs. */
+  pdf?: boolean;
+}
+
 export function htmlToOptimizedMarkdown(html: string): string {
   const td = createTurndown();
   const rawMd = td.turndown(html);
@@ -62,13 +67,15 @@ export function htmlToOptimizedMarkdown(html: string): string {
 }
 
 /**
- * Normalizes messy extracted document text or Markdown into token-lean Markdown:
- * - Strips zero-width & control characters
- * - Removes repeated running page headers/footers across pages
- * - Collapses redundant whitespace and blank-line runs
- * - Rejoins hyphenated line breaks from PDF column wraps
+ * Normalizes text or Markdown into token-lean Markdown:
+ * - Strips zero-width characters, trailing whitespace and blank-line runs
+ *
+ * With `pdf: true`, also applies the lossy cleanup that only makes sense for
+ * text extracted from page layouts: removes repeated headers/footers and page
+ * numbers, and rejoins wrapped or hyphenated lines. Never enable it for text,
+ * CSV, JSON or Office content, where repeated or lowercase lines are data.
  */
-export function optimizeMarkdown(input: string): string {
+export function optimizeMarkdown(input: string, { pdf = false }: OptimizeOptions = {}): string {
   const cleaned = input
     .replace(/\r\n?/g, '\n')
     .replace(/[\u200B-\u200D\uFEFF]/g, '')
@@ -78,7 +85,7 @@ export function optimizeMarkdown(input: string): string {
 
   // Identify short lines repeated >= 3 times (typical running headers/footers)
   const lineFreq = new Map<string, number>();
-  for (const line of lines) {
+  for (const line of pdf ? lines : []) {
     const trimmed = line.trim();
     if (trimmed.length >= 4 && trimmed.length <= 100 && !trimmed.startsWith('|') && !trimmed.startsWith('#')) {
       lineFreq.set(trimmed, (lineFreq.get(trimmed) ?? 0) + 1);
@@ -102,7 +109,7 @@ export function optimizeMarkdown(input: string): string {
       continue;
     }
 
-    if (trimmed.length > 0) {
+    if (pdf && trimmed.length > 0) {
       const isRepeatedArtifact = (lineFreq.get(trimmed) ?? 0) >= 3;
       const matchesPageNoise = PAGE_ARTIFACT_PATTERNS.some((re) => re.test(trimmed));
       if (isRepeatedArtifact || matchesPageNoise) {
@@ -112,7 +119,7 @@ export function optimizeMarkdown(input: string): string {
 
     // Collapse runs of 3+ spaces inside non-table, non-indented-code prose
     const isTableOrCode = trimmed.startsWith('|') || /^\s{4,}/.test(rawLine);
-    const normalized = isTableOrCode
+    const normalized = !pdf || isTableOrCode
       ? rawLine.replace(/\s+$/, '')
       : rawLine.replace(/[ \t]{2,}/g, ' ').replace(/\s+$/, '');
 
@@ -134,6 +141,11 @@ export function optimizeMarkdown(input: string): string {
     }
 
     blankCount = 0;
+
+    if (!pdf) {
+      output.push(line);
+      continue;
+    }
 
     // Fix word-wrap hyphenation when next line starts with a lowercase letter
     if (
@@ -314,7 +326,7 @@ export function extractedPdfPagesToMarkdown(pages: ExtractedPdfPage[]): PdfMarkd
     return lines.join('\n');
   });
 
-  const markdown = optimizeMarkdown(pageMarkdown.join('\n\n'));
+  const markdown = optimizeMarkdown(pageMarkdown.join('\n\n'), { pdf: true });
   return { markdown, repeatedArtifactsRemoved };
 }
 
@@ -348,5 +360,5 @@ export function extractedTextToMarkdown(rawPages: string[]): string {
     return despaced;
   });
 
-  return optimizeMarkdown(structured.join('\n'));
+  return optimizeMarkdown(structured.join('\n'), { pdf: true });
 }

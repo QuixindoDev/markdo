@@ -1,8 +1,6 @@
 import { useRef, useState, type DragEvent } from 'react';
 
 interface DropzoneProps {
-  isProcessing: boolean;
-  processingLabel: string;
   errorMessage: string | null;
   onDismissError: () => void;
   onFileSelected: (file: File) => void;
@@ -12,8 +10,6 @@ interface DropzoneProps {
 const ACCEPTED_EXTENSIONS = '.pdf,.docx,.pptx,.xlsx,.html,.htm,.md,.markdown,.txt,.csv,.json';
 
 export function Dropzone({
-  isProcessing,
-  processingLabel,
   errorMessage,
   onDismissError,
   onFileSelected,
@@ -81,9 +77,7 @@ export function Dropzone({
 
         <div className="dropzone-copy">
           <h1 className="dropzone-title">
-            {isProcessing
-              ? processingLabel
-              : 'Drop a document, click to browse, or press Ctrl+V'}
+            Drop a document, click to browse, or press Ctrl+V
           </h1>
           <p className="dropzone-subtitle">
             100% client-side • Files never leave your browser
@@ -107,15 +101,13 @@ export function Dropzone({
           <button
             type="button"
             className="btn btn-primary"
-            disabled={isProcessing}
             onClick={() => inputRef.current?.click()}
           >
-            {isProcessing ? 'Converting locally…' : 'Select file'}
+            Select file
           </button>
           <button
             type="button"
             className="btn btn-muted"
-            disabled={isProcessing}
             onClick={onLoadSample}
           >
             <span>Try sample doc</span>

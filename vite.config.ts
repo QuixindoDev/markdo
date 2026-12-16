@@ -30,5 +30,7 @@ export default defineConfig({
   plugins: [react(), strictProductionCsp()],
   build: {
     target: 'es2022',
+    // Inlined data: fonts would be blocked by the CSP's font-src 'self'.
+    assetsInlineLimit: 0,
   },
 });

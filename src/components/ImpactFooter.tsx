@@ -1,12 +1,9 @@
 import { useEffect, useState } from 'react';
 
 interface ImpactFooterProps {
-  sessionTokensSaved: number;
-  sessionDocsProcessed: number;
+  tokensSaved: number;
+  docsProcessed: number;
 }
-
-const BASE_TOKENS_SAVED = 1_482_910;
-const BASE_DOCS_PROCESSED = 12_430;
 
 function useCountUp(target: number, durationMs = 900): number {
   const [value, setValue] = useState(0);
@@ -45,11 +42,11 @@ function useCountUp(target: number, durationMs = 900): number {
 }
 
 export function ImpactFooter({
-  sessionTokensSaved,
-  sessionDocsProcessed,
+  tokensSaved,
+  docsProcessed,
 }: ImpactFooterProps) {
-  const animatedTokens = useCountUp(BASE_TOKENS_SAVED + sessionTokensSaved);
-  const animatedDocs = useCountUp(BASE_DOCS_PROCESSED + sessionDocsProcessed);
+  const animatedTokens = useCountUp(tokensSaved);
+  const animatedDocs = useCountUp(docsProcessed);
 
   return (
     <footer className="impact-footer">
@@ -67,7 +64,7 @@ export function ImpactFooter({
       <div className="footer-status-note">
         <span className="footer-status-square" aria-hidden="true" />
         <span className="footer-status-text">
-          DEMO SNAPSHOT · LOCAL COUNTERS · 0 KB UPLOADED
+          SAVED IN THIS BROWSER · 0 KB UPLOADED
         </span>
       </div>
     </footer>

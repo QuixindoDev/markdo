@@ -26,6 +26,11 @@ export interface ConversionResult {
   isSample?: boolean;
 }
 
+/** Reports conversion progress as a 0..1 fraction plus a short label. */
+export type ProgressHandler = (fraction: number, label: string) => void;
+
+const yieldToUi = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
 const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB client-side safety guard
 const PDF_PAGE_OVERHEAD_TOKENS = 1200;
 const PDF_IMAGE_TOKEN_ESTIMATE = 1200;
@@ -46,7 +51,12 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-async function parsePdf(buffer: ArrayBuffer, fileName: string, fileSizeBytes: number): Promise<ConversionResult> {
+async function parsePdf(
+  buffer: ArrayBuffer,
+  fileName: string,
+  fileSizeBytes: number,
+  onProgress: ProgressHandler
+): Promise<ConversionResult> {
   const loadingTask = pdfjsLib.getDocument({
     data: new Uint8Array(buffer),
     useSystemFonts: true,
@@ -58,6 +68,8 @@ async function parsePdf(buffer: ArrayBuffer, fileName: string, fileSizeBytes: nu
   const extractedPages: ExtractedPdfPage[] = [];
 
   for (let pageNum = 1; pageNum <= pageCount; pageNum++) {
+    onProgress(0.15 + 0.75 * ((pageNum - 1) / pageCount), `Reading page ${pageNum} of ${pageCount}`);
+    await yieldToUi();
     const page = await pdf.getPage(pageNum);
     const textContent = await page.getTextContent();
     const pageLines: PdfTextRun[][] = [];
@@ -134,6 +146,8 @@ async function parsePdf(buffer: ArrayBuffer, fileName: string, fileSizeBytes: nu
     extractedPages.push({ lines: pageLines, images });
   }
 
+  onProgress(0.95, 'Cleaning up Markdown');
+  await yieldToUi();
   const rawText = rawPages.join('\n\n');
   const { markdown: parsedMarkdown, repeatedArtifactsRemoved } =
     extractedPdfPagesToMarkdown(extractedPages);
@@ -162,12 +176,21 @@ async function parsePdf(buffer: ArrayBuffer, fileName: string, fileSizeBytes: nu
   };
 }
 
-async function parseDocx(buffer: ArrayBuffer, fileName: string, fileSizeBytes: number): Promise<ConversionResult> {
+async function parseDocx(
+  buffer: ArrayBuffer,
+  fileName: string,
+  fileSizeBytes: number,
+  onProgress: ProgressHandler
+): Promise<ConversionResult> {
+  onProgress(0.3, 'Reading document structure');
+  await yieldToUi();
   const [{ value: html }, { value: rawText }] = await Promise.all([
     mammoth.convertToHtml({ arrayBuffer: buffer }),
     mammoth.extractRawText({ arrayBuffer: buffer }),
   ]);
 
+  onProgress(0.85, 'Cleaning up Markdown');
+  await yieldToUi();
   const markdown = htmlToOptimizedMarkdown(html);
   const baselineText = html.length > rawText.length ? html : rawText;
 
@@ -198,7 +221,12 @@ function extractXmlSlideParagraphs(xmlText: string): string[] {
   return lines;
 }
 
-async function parsePptx(buffer: ArrayBuffer, fileName: string, fileSizeBytes: number): Promise<ConversionResult> {
+async function parsePptx(
+  buffer: ArrayBuffer,
+  fileName: string,
+  fileSizeBytes: number,
+  onProgress: ProgressHandler
+): Promise<ConversionResult> {
   const zip = await JSZip.loadAsync(buffer);
   const slidePaths = Object.keys(zip.files)
     .filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name))
@@ -216,6 +244,8 @@ async function parsePptx(buffer: ArrayBuffer, fileName: string, fileSizeBytes: n
   const mdSections: string[] = [];
 
   for (let idx = 0; idx < slidePaths.length; idx++) {
+    onProgress(0.15 + 0.7 * (idx / slidePaths.length), `Reading slide ${idx + 1} of ${slidePaths.length}`);
+    await yieldToUi();
     const slideXml = await zip.files[slidePaths[idx]].async('text');
     rawSlideXml.push(slideXml);
 
@@ -227,6 +257,7 @@ async function parsePptx(buffer: ArrayBuffer, fileName: string, fileSizeBytes: n
     mdSections.push(`## Slide ${idx + 1}: ${title}${bullets ? `\n\n${bullets}` : ''}`);
   }
 
+  onProgress(0.9, 'Cleaning up Markdown');
   const markdown = optimizeMarkdown(mdSections.join('\n\n'));
   const rawBaseline = rawSlideXml.join('\n');
 
@@ -249,7 +280,12 @@ function colLettersToIndex(ref: string): number {
   return Math.max(0, index - 1);
 }
 
-async function parseXlsx(buffer: ArrayBuffer, fileName: string, fileSizeBytes: number): Promise<ConversionResult> {
+async function parseXlsx(
+  buffer: ArrayBuffer,
+  fileName: string,
+  fileSizeBytes: number,
+  onProgress: ProgressHandler
+): Promise<ConversionResult> {
   const zip = await JSZip.loadAsync(buffer);
   const parser = new DOMParser();
 
@@ -269,22 +305,44 @@ async function parseXlsx(buffer: ArrayBuffer, fileName: string, fileSizeBytes: n
 
   // Sheet names from workbook.xml
   const sheetNames: string[] = [];
+  const sheetRelIds: string[] = [];
   const wbFile = zip.files['xl/workbook.xml'];
   if (wbFile) {
     const wbXml = await wbFile.async('text');
     const wbDoc = parser.parseFromString(wbXml, 'application/xml');
     for (const sheet of Array.from(wbDoc.getElementsByTagName('sheet'))) {
       sheetNames.push(sheet.getAttribute('name') ?? `Sheet ${sheetNames.length + 1}`);
+      sheetRelIds.push(sheet.getAttribute('r:id') ?? '');
     }
   }
 
-  const sheetPaths = Object.keys(zip.files)
+  const relTargets = new Map<string, string>();
+  const relsFile = zip.files['xl/_rels/workbook.xml.rels'];
+  if (relsFile) {
+    const relsDoc = parser.parseFromString(await relsFile.async('text'), 'application/xml');
+    for (const rel of Array.from(relsDoc.getElementsByTagName('Relationship'))) {
+      const target = rel.getAttribute('Target') ?? '';
+      relTargets.set(
+        rel.getAttribute('Id') ?? '',
+        target.startsWith('/') ? target.slice(1) : `xl/${target}`
+      );
+    }
+  }
+  const orderedSheets = sheetRelIds
+    .map((id, i) => ({ path: relTargets.get(id) ?? '', name: sheetNames[i] }))
+    .filter(({ path }) => Boolean(zip.files[path]));
+
+  const fallbackPaths = Object.keys(zip.files)
     .filter((name) => /^xl\/worksheets\/sheet\d+\.xml$/.test(name))
     .sort((a, b) => {
       const numA = Number(a.match(/sheet(\d+)\.xml/)?.[1] ?? 0);
       const numB = Number(b.match(/sheet(\d+)\.xml/)?.[1] ?? 0);
       return numA - numB;
     });
+  const sheetPaths = orderedSheets.length
+    ? orderedSheets.map(({ path }) => path)
+    : fallbackPaths;
+  const titles = orderedSheets.length ? orderedSheets.map(({ name }) => name) : sheetNames;
 
   if (sheetPaths.length === 0) {
     throw new Error('No worksheets found in XLSX archive.');
@@ -294,6 +352,8 @@ async function parseXlsx(buffer: ArrayBuffer, fileName: string, fileSizeBytes: n
   const mdSheets: string[] = [];
 
   for (let idx = 0; idx < sheetPaths.length; idx++) {
+    onProgress(0.15 + 0.7 * (idx / sheetPaths.length), `Reading sheet ${idx + 1} of ${sheetPaths.length}`);
+    await yieldToUi();
     const xml = await zip.files[sheetPaths[idx]].async('text');
     rawSheets.push(xml);
 
@@ -337,13 +397,14 @@ async function parseXlsx(buffer: ArrayBuffer, fileName: string, fileSizeBytes: n
       return `| ${filled.join(' | ')} |`;
     };
 
-    const title = sheetNames[idx] ?? `Sheet ${idx + 1}`;
+    const title = titles[idx] ?? `Sheet ${idx + 1}`;
     const header = padRow(matrix[0]);
     const divider = `| ${Array(colCount).fill('---').join(' | ')} |`;
     const body = matrix.slice(1).map(padRow);
     mdSheets.push(`## ${title}\n\n${[header, divider, ...body].join('\n')}`);
   }
 
+  onProgress(0.9, 'Cleaning up Markdown');
   const markdown = optimizeMarkdown(mdSheets.join('\n\n'));
   return {
     fileName: toOutputFileName(fileName),
@@ -355,25 +416,31 @@ async function parseXlsx(buffer: ArrayBuffer, fileName: string, fileSizeBytes: n
   };
 }
 
-export async function convertFile(file: File): Promise<ConversionResult> {
+export async function convertFile(
+  file: File,
+  onProgress: ProgressHandler = () => {}
+): Promise<ConversionResult> {
   if (file.size > MAX_FILE_SIZE_BYTES) {
     throw new Error(`File exceeds the 50 MB client-side safety limit (${formatBytes(file.size)}).`);
   }
 
   const ext = inferExtension(file.name);
+  onProgress(0.03, 'Reading file');
   const buffer = await file.arrayBuffer();
+  onProgress(0.15, 'Parsing');
 
   switch (ext) {
     case 'pdf':
-      return parsePdf(buffer, file.name, file.size);
+      return parsePdf(buffer, file.name, file.size, onProgress);
     case 'docx':
-      return parseDocx(buffer, file.name, file.size);
+      return parseDocx(buffer, file.name, file.size, onProgress);
     case 'pptx':
-      return parsePptx(buffer, file.name, file.size);
+      return parsePptx(buffer, file.name, file.size, onProgress);
     case 'xlsx':
-      return parseXlsx(buffer, file.name, file.size);
+      return parseXlsx(buffer, file.name, file.size, onProgress);
     case 'html':
     case 'htm': {
+      onProgress(0.6, 'Cleaning up Markdown');
       const html = new TextDecoder().decode(buffer);
       const markdown = htmlToOptimizedMarkdown(html);
       return {
@@ -390,6 +457,7 @@ export async function convertFile(file: File): Promise<ConversionResult> {
     case 'txt':
     case 'csv':
     case 'json': {
+      onProgress(0.6, 'Cleaning up Markdown');
       const text = new TextDecoder().decode(buffer);
       const markdown = optimizeMarkdown(text);
       return {
