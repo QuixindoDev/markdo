@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 interface ImpactFooterProps {
   tokensSaved: number;
   docsProcessed: number;
+  onReset: () => void;
 }
 
 function useCountUp(target: number, durationMs = 900): number {
@@ -44,6 +45,7 @@ function useCountUp(target: number, durationMs = 900): number {
 export function ImpactFooter({
   tokensSaved,
   docsProcessed,
+  onReset,
 }: ImpactFooterProps) {
   const animatedTokens = useCountUp(tokensSaved);
   const animatedDocs = useCountUp(docsProcessed);
@@ -66,6 +68,17 @@ export function ImpactFooter({
         <span className="footer-status-text">
           SAVED IN THIS BROWSER · 0 KB UPLOADED
         </span>
+        {(tokensSaved > 0 || docsProcessed > 0) && (
+          <button
+            type="button"
+            className="footer-reset"
+            onClick={() => {
+              if (window.confirm('Reset the totals stored in this browser?')) onReset();
+            }}
+          >
+            Reset
+          </button>
+        )}
       </div>
     </footer>
   );

@@ -301,7 +301,7 @@ textarea:focus-visible,
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: #262624;
+  background-color: var(--color-ink-hover);
 }
 
 .btn-muted {
@@ -716,6 +716,89 @@ textarea:focus-visible,
   white-space: nowrap;
 }
 
+/* File tabs (batch) */
+.file-tabs {
+  display: flex;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-hairline);
+  padding: 0 var(--gutter-x);
+  flex-shrink: 0;
+}
+
+.file-tab {
+  max-width: 240px;
+  padding: 10px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-tab.is-active {
+  color: var(--color-ink);
+  border-bottom-color: var(--color-accent);
+}
+
+.footer-reset {
+  margin-left: 8px;
+  padding: 2px 6px;
+  border: 1px solid var(--color-hairline);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.footer-reset:hover {
+  color: var(--color-ink);
+  border-color: var(--color-ink);
+}
+
+.progress-actions {
+  display: flex;
+  margin-top: 8px;
+}
+
+.savings-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.savings-files li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+}
+
+.savings-files li span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.savings-footnote {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--color-ink-muted);
+}
+
+.inline-error-banner span {
+  white-space: pre-line;
+}
+
 /* Conversion progress */
 .progress-stage {
   display: flex;
@@ -971,6 +1054,8 @@ textarea:focus-visible,
 
   .markdown-editor,
   .markdown-preview {
+    flex: none;
+    height: 70dvh;
     min-height: 380px;
     padding: 20px var(--gutter-x);
   }

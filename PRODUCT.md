@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Vite + React + TypeScript for client-side bundling, local self-hosted typography, and in-browser PDF/document parsing libraries. (Hosting target remains undecided.)
+Vite + React + TypeScript for client-side bundling, local self-hosted typography, and in-browser PDF/document parsing libraries. (Hosted on Vercel.)
 
 ## Users
 
@@ -28,10 +28,10 @@ Developers and AI builders moving between local files, repositories, terminals, 
 
 ## Capabilities and Constraints
 
-- **Supported inputs:** PDF (`.pdf`) and Word / Office documents (`.docx`, `.pptx`, `.xlsx`).
+- **Supported inputs:** PDF (`.pdf`, with optional on-device OCR) and Word / Office documents (`.docx`, `.pptx`, `.xlsx`), plus HTML, Markdown, text, CSV and JSON.
 - **Core capabilities:** Convert documents into clean, token-optimized Markdown; estimate token counts and LLM context budgets (e.g., tiktoken / model presets).
 - **Privacy and execution constraint:** 100% client-side processing; strict privacy and offline readiness with zero network calls after initial load and CSP enforcement.
-- **Open / undecided facts:** Deployment/hosting target, exact list of supported model presets for token estimation, and whether Vite + TypeScript uses vanilla DOM or a minimal framework.
+- **Open / undecided facts:** Whether token estimates should add per-model tokenizers.
 
 ## Brand Commitments
 
@@ -40,8 +40,8 @@ Developers and AI builders moving between local files, repositories, terminals, 
 
 ## Evidence on Hand
 
-- [README.md](README.md): Minimal placeholder (`# markdo`).
-- No product copy, benchmarks, sample documents, testimonials, or visual assets exist in the repository yet; do not fabricate claims or metrics.
+- [README.md](README.md): Product description, features, privacy notes and local setup.
+- No benchmarks or testimonials exist in the repository; do not fabricate claims or metrics.
 
 ## Product Principles
 

@@ -1,21 +1,29 @@
 interface ConversionProgressProps {
+  title: string;
   fileName: string;
   fraction: number;
   label: string;
+  onCancel: () => void;
 }
 
-export function ConversionProgress({ fileName, fraction, label }: ConversionProgressProps) {
+export function ConversionProgress({
+  title,
+  fileName,
+  fraction,
+  label,
+  onCancel,
+}: ConversionProgressProps) {
   const percent = Math.round(Math.min(1, Math.max(0, fraction)) * 100);
 
   return (
     <section className="progress-stage" aria-label="Conversion progress">
       <div className="progress-panel">
         <p className="progress-file">{fileName}</p>
-        <h1 className="progress-title">Converting on this device</h1>
+        <h1 className="progress-title">{title}</h1>
         <div
           className="progress-track"
           role="progressbar"
-          aria-label={`Converting ${fileName}`}
+          aria-label={`${title}: ${fileName}`}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
@@ -26,6 +34,11 @@ export function ConversionProgress({ fileName, fraction, label }: ConversionProg
         <div className="progress-meta">
           <span>{label}</span>
           <span>{percent}%</span>
+        </div>
+        <div className="progress-actions">
+          <button type="button" className="btn btn-compact btn-muted" onClick={onCancel}>
+            Cancel
+          </button>
         </div>
       </div>
     </section>

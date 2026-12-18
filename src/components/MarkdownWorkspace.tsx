@@ -1,30 +1,42 @@
-import { useMemo, useRef, useState } from 'react';
-import DOMPurify from 'dompurify';
-import { marked } from 'marked';
-import { formatBytes, type ConversionResult } from '../lib/converters';
-import { SavingsDialog } from './SavingsDialog';
 import {
-  countTokens,
-  formatContextShare,
-  MODEL_PRESETS,
-} from '../lib/tokens';
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { downloadMarkdown, downloadZip } from '../lib/exportFiles';
+import { formatBytes } from '../lib/format';
+import { CONTEXT_PRESETS, formatContextShare } from '../lib/presets';
+import type { ConversionResult } from '../lib/types';
+import { useTokenCounter } from '../lib/useTokenCounter';
+import { SavingsDialog } from './SavingsDialog';
 
 interface MarkdownWorkspaceProps {
-  result: ConversionResult;
+  results: ConversionResult[];
+  activeIndex: number;
+  onSelect: (index: number) => void;
   summaryOpen: boolean;
   onOpenSummary: () => void;
   onCloseSummary: () => void;
   errorMessage: string | null;
   onDismissError: () => void;
-  onChangeMarkdown: (nextMarkdown: string) => void;
+  onChangeMarkdown: (index: number, nextMarkdown: string) => void;
   onResetToDropzone: () => void;
-  onFileSelected: (file: File) => void;
+  onFilesSelected: (files: File[]) => void;
+  onRunOcr: (index: number) => void;
 }
 
 type ViewMode = 'markdown' | 'preview';
 
+const ACCEPTED_EXTENSIONS = '.pdf,.docx,.pptx,.xlsx,.html,.htm,.md,.markdown,.txt,.csv,.json';
+
 export function MarkdownWorkspace({
-  result,
+  results,
+  activeIndex,
+  onSelect,
   summaryOpen,
   onOpenSummary,
   onCloseSummary,
@@ -32,36 +44,102 @@ export function MarkdownWorkspace({
   onDismissError,
   onChangeMarkdown,
   onResetToDropzone,
-  onFileSelected,
+  onFilesSelected,
+  onRunOcr,
 }: MarkdownWorkspaceProps) {
+  const result = results[activeIndex];
   const [viewMode, setViewMode] = useState<ViewMode>('markdown');
-  const [presetId, setPresetId] = useState<string>(MODEL_PRESETS[0].id);
+  const [presetId, setPresetId] = useState<string>(CONTEXT_PRESETS[0].id);
   const [copied, setCopied] = useState(false);
+  const [previewHtml, setPreviewHtml] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const scrollRatio = useRef<number | null>(null);
+  const cache = useRef(new Map<string, number>());
+  const counter = useTokenCounter();
 
-  const selectedPreset =
-    MODEL_PRESETS.find((p) => p.id === presetId) ?? MODEL_PRESETS[0];
+  const selectedPreset = CONTEXT_PRESETS.find((p) => p.id === presetId) ?? CONTEXT_PRESETS[0];
+  const deferredMarkdown = useDeferredValue(result.markdown);
 
-  const liveMetrics = useMemo(() => {
-    const cleanTokens = countTokens(result.markdown);
-    const originalTokens = result.metrics.originalTokens;
-    const savedTokens = Math.max(0, originalTokens - cleanTokens);
-    const savedPercent =
-      originalTokens > 0 ? Math.round((savedTokens / originalTokens) * 100) : 0;
-    return { originalTokens, cleanTokens, savedTokens, savedPercent };
-  }, [result.markdown, result.metrics.originalTokens]);
+  const countCached = useCallback(
+    (text: string, fallback: number) => {
+      if (!counter) return fallback;
+      const hit = cache.current.get(text);
+      if (hit !== undefined) return hit;
+      const value = counter(text);
+      if (cache.current.size > 80) cache.current.clear();
+      cache.current.set(text, value);
+      return value;
+    },
+    [counter]
+  );
 
-  const previewHtml = useMemo(() => {
-    if (viewMode !== 'preview') return '';
-    const parsed = marked.parse(result.markdown, { gfm: true, breaks: false });
-    return DOMPurify.sanitize(typeof parsed === 'string' ? parsed : '');
-  }, [result.markdown, viewMode]);
+  const cleanTokensList = useMemo(
+    () =>
+      results.map((r, i) =>
+        countCached(i === activeIndex ? deferredMarkdown : r.markdown, r.metrics.cleanTokens)
+      ),
+    [results, activeIndex, deferredMarkdown, countCached]
+  );
 
-  const handleCopy = async () => {
+  const cleanTokens = cleanTokensList[activeIndex];
+  const savedPercent = useMemo(() => {
+    const original = results.reduce((total, r) => total + r.metrics.originalTokens, 0);
+    const saved = results.reduce(
+      (total, r, i) => total + Math.max(0, r.metrics.originalTokens - cleanTokensList[i]),
+      0
+    );
+    return original > 0 ? Math.round((saved / original) * 100) : 0;
+  }, [results, cleanTokensList]);
+
+  // The preview libraries load only when the preview is first opened.
+  useEffect(() => {
+    if (viewMode !== 'preview') return;
+    let alive = true;
+    void Promise.all([import('marked'), import('dompurify')]).then(
+      ([{ marked }, { default: DOMPurify }]) => {
+        if (!alive) return;
+        const parsed = marked.parse(deferredMarkdown, { gfm: true, breaks: false });
+        setPreviewHtml(DOMPurify.sanitize(typeof parsed === 'string' ? parsed : ''));
+      }
+    );
+    return () => {
+      alive = false;
+    };
+  }, [viewMode, deferredMarkdown]);
+
+  const scroller = useCallback(
+    () => (viewMode === 'markdown' ? editorRef.current : previewRef.current),
+    [viewMode]
+  );
+
+  const switchView = (next: ViewMode) => {
+    const el = scroller();
+    if (el) {
+      const room = el.scrollHeight - el.clientHeight;
+      scrollRatio.current = room > 0 ? el.scrollTop / room : 0;
+    }
+    setViewMode(next);
+  };
+
+  // Keep the reading position when toggling between the editor and the preview.
+  useLayoutEffect(() => {
+    const el = scroller();
+    if (el && scrollRatio.current !== null) {
+      el.scrollTop = scrollRatio.current * (el.scrollHeight - el.clientHeight);
+    }
+  }, [viewMode, previewHtml, scroller]);
+
+  useEffect(() => {
+    scrollRatio.current = null;
+    if (editorRef.current) editorRef.current.scrollTop = 0;
+    if (previewRef.current) previewRef.current.scrollTop = 0;
+  }, [activeIndex]);
+
+  const handleCopy = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(result.markdown);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
     } catch {
       // Fallback for restricted clipboard contexts
       const el = document.createElement('textarea');
@@ -73,33 +151,43 @@ export function MarkdownWorkspace({
       el.select();
       document.execCommand('copy');
       document.body.removeChild(el);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
     }
-  };
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  }, [result.markdown]);
 
-  const handleDownload = () => {
-    const blob = new Blob([result.markdown], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = result.fileName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
+  const handleDownload = useCallback(
+    () => downloadMarkdown(result.fileName, result.markdown),
+    [result.fileName, result.markdown]
+  );
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || !event.shiftKey) return;
+      const key = event.key.toLowerCase();
+      if (key === 'c') {
+        event.preventDefault();
+        void handleCopy();
+      } else if (key === 'd') {
+        event.preventDefault();
+        handleDownload();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleCopy, handleDownload]);
 
   return (
     <section className="converted-workspace" aria-label="Markdown output workspace">
       <input
         ref={fileInputRef}
         type="file"
-        accept=".pdf,.docx,.pptx,.xlsx,.html,.htm,.md,.markdown,.txt,.csv,.json"
+        accept={ACCEPTED_EXTENSIONS}
+        multiple
         hidden
         onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) onFileSelected(file);
+          const files = Array.from(event.target.files ?? []);
+          if (files.length > 0) onFilesSelected(files);
           event.target.value = '';
         }}
       />
@@ -107,8 +195,18 @@ export function MarkdownWorkspace({
       <div className="savings-banner">
         <div className="savings-banner-copy">
           <button type="button" className="btn btn-compact" onClick={onOpenSummary}>
-            View savings (-{liveMetrics.savedPercent}%)
+            View savings (-{savedPercent}%)
           </button>
+          {result.needsOcr && result.source && (
+            <button
+              type="button"
+              className="btn btn-compact btn-muted"
+              onClick={() => onRunOcr(activeIndex)}
+              title="Reads the text from the page images, entirely on this device"
+            >
+              Run OCR
+            </button>
+          )}
           {result.warning && (
             <p className="conversion-warning" role="alert">
               {result.warning}
@@ -120,7 +218,8 @@ export function MarkdownWorkspace({
           <button
             type="button"
             className="btn btn-compact"
-            onClick={handleCopy}
+            onClick={() => void handleCopy()}
+            title="Copy (Ctrl/⌘+Shift+C)"
           >
             {copied ? (
               <>
@@ -159,6 +258,7 @@ export function MarkdownWorkspace({
             type="button"
             className="btn btn-compact btn-primary"
             onClick={handleDownload}
+            title="Download (Ctrl/⌘+Shift+D)"
           >
             <svg
               width="13"
@@ -174,6 +274,15 @@ export function MarkdownWorkspace({
             </svg>
             <span>Download .md</span>
           </button>
+          {results.length > 1 && (
+            <button
+              type="button"
+              className="btn btn-compact"
+              onClick={() => void downloadZip(results)}
+            >
+              Download all (.zip)
+            </button>
+          )}
         </div>
       </div>
 
@@ -183,6 +292,24 @@ export function MarkdownWorkspace({
           <button type="button" className="btn btn-compact btn-muted" onClick={onDismissError}>
             Dismiss
           </button>
+        </div>
+      )}
+
+      {results.length > 1 && (
+        <div className="file-tabs" role="tablist" aria-label="Converted files">
+          {results.map((r, i) => (
+            <button
+              key={r.id ?? r.fileName}
+              type="button"
+              role="tab"
+              aria-selected={i === activeIndex}
+              className={`file-tab ${i === activeIndex ? 'is-active' : ''}`}
+              onClick={() => onSelect(i)}
+              title={r.fileName}
+            >
+              {r.fileName}
+            </button>
+          ))}
         </div>
       )}
 
@@ -198,25 +325,28 @@ export function MarkdownWorkspace({
           <button
             type="button"
             className="btn btn-compact btn-muted"
-            onClick={onResetToDropzone}
-            title="Return to dropzone or press Ctrl+V anywhere to convert another file"
+            onClick={() => fileInputRef.current?.click()}
+            title="Convert more files, or press Ctrl+V anywhere to paste"
           >
-            + Drop / new file
+            + Add files
+          </button>
+          <button type="button" className="btn btn-compact btn-muted" onClick={onResetToDropzone}>
+            Start over
           </button>
           <label className="model-select-wrap">
             <span>
-              {liveMetrics.cleanTokens.toLocaleString()} tokens ·{' '}
-              {formatContextShare(liveMetrics.cleanTokens, selectedPreset.contextWindow)} of
+              ~{cleanTokens.toLocaleString()} tokens ·{' '}
+              {formatContextShare(cleanTokens, selectedPreset.contextWindow)} of
             </span>
             <select
               className="model-select"
-              aria-label="Target LLM context budget"
+              aria-label="Context budget to compare against"
               value={presetId}
               onChange={(event) => setPresetId(event.target.value)}
             >
-              {MODEL_PRESETS.map((preset) => (
+              {CONTEXT_PRESETS.map((preset) => (
                 <option key={preset.id} value={preset.id}>
-                  {preset.shortLabel}
+                  {preset.label}
                 </option>
               ))}
             </select>
@@ -228,7 +358,7 @@ export function MarkdownWorkspace({
               role="tab"
               aria-selected={viewMode === 'markdown'}
               className={`segmented-btn ${viewMode === 'markdown' ? 'is-active' : ''}`}
-              onClick={() => setViewMode('markdown')}
+              onClick={() => switchView('markdown')}
             >
               Markdown
             </button>
@@ -237,7 +367,7 @@ export function MarkdownWorkspace({
               role="tab"
               aria-selected={viewMode === 'preview'}
               className={`segmented-btn ${viewMode === 'preview' ? 'is-active' : ''}`}
-              onClick={() => setViewMode('preview')}
+              onClick={() => switchView('preview')}
             >
               Preview
             </button>
@@ -248,14 +378,15 @@ export function MarkdownWorkspace({
       <div className="markdown-pane-body">
         {viewMode === 'markdown' ? (
           <textarea
+            ref={editorRef}
             className="markdown-editor"
             aria-label="Clean Markdown output"
             spellCheck={false}
             value={result.markdown}
-            onChange={(event) => onChangeMarkdown(event.target.value)}
+            onChange={(event) => onChangeMarkdown(activeIndex, event.target.value)}
           />
         ) : (
-          <div className="markdown-preview" aria-label="Rendered Markdown preview">
+          <div ref={previewRef} className="markdown-preview" aria-label="Rendered Markdown preview">
             <div
               className="markdown-preview-inner"
               dangerouslySetInnerHTML={{ __html: previewHtml }}
@@ -267,8 +398,8 @@ export function MarkdownWorkspace({
       <SavingsDialog
         open={summaryOpen}
         onClose={onCloseSummary}
-        result={result}
-        metrics={liveMetrics}
+        results={results}
+        cleanTokens={cleanTokensList}
         presetLabel={selectedPreset.label}
       />
     </section>

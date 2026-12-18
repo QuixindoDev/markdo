@@ -7,6 +7,7 @@
   --color-hairline: #DCDAD3;
   --color-hairline-strong: #111111;
   --color-accent: #FF4D00;
+  --color-ink-hover: #262624;
   --color-accent-ink: #111111;
   --color-error: #B42318;
   --color-error-bg: #FEF3F2;
@@ -35,4 +36,20 @@
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 150ms;
   --duration-logo: 420ms;
+}
+
+/* Dark theme follows the system setting; accent and structure stay the same. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-paper: #141412;
+    --color-paper-subtle: #1e1e1b;
+    --color-ink: #f1efea;
+    --color-ink-muted: #a8a59c;
+    --color-ink-hover: #ffffff;
+    --color-hairline: #34332f;
+    --color-hairline-strong: #f1efea;
+    --color-error: #ff8a7a;
+    --color-error-bg: #2a1512;
+  }
 }

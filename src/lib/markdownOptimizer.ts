@@ -47,6 +47,18 @@ function createTurndown(): TurndownService {
     },
   });
 
+  // Embedded images (e.g. base64 from Word) would cost far more tokens than the
+  // document text, so they become short placeholders. Linked images stay as links.
+  td.addRule('embeddedImage', {
+    filter: (node) =>
+      node.nodeName.toLowerCase() === 'img' &&
+      (node.getAttribute('src') ?? '').startsWith('data:'),
+    replacement: (_content, node) => {
+      const alt = ((node as HTMLElement).getAttribute('alt') ?? '').replace(/\s+/g, ' ').trim();
+      return alt ? `[Image omitted: ${alt}]` : '[Image omitted]';
+    },
+  });
+
   td.remove(['script', 'style', 'noscript']);
   td.addRule('stripSvg', {
     filter: (node) => node.nodeName.toLowerCase() === 'svg',
@@ -179,6 +191,11 @@ export interface PdfTextRun {
   text: string;
   fontSize: number;
   fontFamily: string;
+  /** Horizontal start and width in PDF units, when known (used for layout). */
+  x?: number;
+  width?: number;
+  /** The text is already formatted Markdown (e.g. a table) and must not be altered. */
+  markdown?: boolean;
 }
 
 export interface PdfImageDimensions {
@@ -207,6 +224,7 @@ function joinPdfRuns(runs: PdfTextRun[]): string {
 function formatPdfLine(runs: PdfTextRun[], medianFontSize: number): string {
   const text = joinPdfRuns(runs);
   if (!text) return '';
+  if (runs.length === 1 && runs[0].markdown) return `\n${text}\n`;
 
   const isCodeLine = runs.every((run) => isMonospaceFont(run.fontFamily));
   if (isCodeLine) return `\u0000CODE\u0000${text}`;

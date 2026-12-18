@@ -39,3 +39,12 @@ export function addConversion(current: UsageStats, savedTokens: number): UsageSt
   }
   return next;
 }
+
+export function resetUsageStats(): UsageStats {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Nothing stored or storage blocked.
+  }
+  return EMPTY;
+}

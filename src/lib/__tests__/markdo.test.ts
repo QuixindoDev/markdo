@@ -6,7 +6,8 @@ import {
   optimizeMarkdown,
 } from '../markdownOptimizer';
 import { loadSampleDocument } from '../sampleDoc';
-import { computeTokenMetrics, formatContextShare } from '../tokens';
+import { formatContextShare } from '../presets';
+import { computeTokenMetrics } from '../tokens';
 
 describe('markdownOptimizer', () => {
   it('strips repeated running headers, page footers, and rejoins hyphenated wraps', () => {
@@ -122,15 +123,15 @@ describe('markdownOptimizer', () => {
 });
 
 describe('tokens & sampleDoc', () => {
-  it('computes realistic token savings for the sample PDF document', () => {
-    const sample = loadSampleDocument();
+  it('computes realistic token savings for the sample PDF document', async () => {
+    const sample = await loadSampleDocument();
     expect(sample.metrics.originalTokens).toBeGreaterThan(sample.metrics.cleanTokens);
     expect(sample.metrics.savedTokens).toBeGreaterThan(0);
     expect(sample.metrics.savedPercent).toBeGreaterThanOrEqual(50);
   });
 
-  it('handles pasted HTML and plain text cleanly', () => {
-    const res = convertPastedContent({
+  it('handles pasted HTML and plain text cleanly', async () => {
+    const res = await convertPastedContent({
       html: '<h1>Title</h1><p>Hello   <strong>world</strong></p><table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>',
     });
     expect(res.markdown).toContain('# Title');
@@ -166,8 +167,7 @@ describe('convertFile progress', () => {
   it('reports increasing progress and returns the result', async () => {
     const { convertFile } = await import('../converters');
     const steps: number[] = [];
-    const result = await convertFile(new File(['a\nb\n'], 'notes.txt'), (fraction) =>
-      steps.push(fraction)
+    const result = await convertFile(new File(['a\nb\n'], 'notes.txt'), { onProgress: (fraction) => steps.push(fraction) }
     );
     expect(result.markdown).toBe('a\nb\n');
     expect(steps.length).toBeGreaterThan(1);

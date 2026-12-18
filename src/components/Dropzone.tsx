@@ -3,7 +3,7 @@ import { useRef, useState, type DragEvent } from 'react';
 interface DropzoneProps {
   errorMessage: string | null;
   onDismissError: () => void;
-  onFileSelected: (file: File) => void;
+  onFilesSelected: (files: File[]) => void;
   onLoadSample: () => void;
 }
 
@@ -12,7 +12,7 @@ const ACCEPTED_EXTENSIONS = '.pdf,.docx,.pptx,.xlsx,.html,.htm,.md,.markdown,.tx
 export function Dropzone({
   errorMessage,
   onDismissError,
-  onFileSelected,
+  onFilesSelected,
   onLoadSample,
 }: DropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -35,8 +35,8 @@ export function Dropzone({
     event.preventDefault();
     event.stopPropagation();
     setIsDragActive(false);
-    const file = event.dataTransfer.files?.[0];
-    if (file) onFileSelected(file);
+    const files = Array.from(event.dataTransfer.files ?? []);
+    if (files.length > 0) onFilesSelected(files);
   };
 
   return (
@@ -51,10 +51,11 @@ export function Dropzone({
           ref={inputRef}
           type="file"
           accept={ACCEPTED_EXTENSIONS}
+          multiple
           hidden
           onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) onFileSelected(file);
+            const files = Array.from(event.target.files ?? []);
+            if (files.length > 0) onFilesSelected(files);
             event.target.value = '';
           }}
         />
@@ -77,7 +78,7 @@ export function Dropzone({
 
         <div className="dropzone-copy">
           <h1 className="dropzone-title">
-            Drop a document, click to browse, or press Ctrl+V
+            Drop documents, click to browse, or press Ctrl+V
           </h1>
           <p className="dropzone-subtitle">
             100% client-side • Files never leave your browser
@@ -103,7 +104,7 @@ export function Dropzone({
             className="btn btn-primary"
             onClick={() => inputRef.current?.click()}
           >
-            Select file
+            Select files
           </button>
           <button
             type="button"

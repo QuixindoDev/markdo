@@ -131,6 +131,10 @@ Three-band single-viewport desktop shell (`100dvh`, `overflow: hidden` above `96
 
 Below `960px`, outer shell height unlocks (`height: auto; min-height: 100dvh`), horizontal gutter tightens to `20px`, and toolbars/counters stack cleanly.
 
+## Dark mode
+
+The palette inverts automatically with the system setting (`prefers-color-scheme: dark`): ink and paper swap, hairlines darken, and the single orange accent and all structure stay unchanged.
+
 ## Elevation & Depth
 
 Strictly flat (`box-shadow: none`, no gradients, no backdrop blur). Layering is achieved solely with `1px solid` rules (`#DCDAD3`), `1px dashed` boundaries (`#111111`), and crisp tonal contrast (`#F8F7F4` vs. `#F1EFEA` vs. `#111111`).

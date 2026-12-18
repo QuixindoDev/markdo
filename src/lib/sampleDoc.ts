@@ -1,5 +1,4 @@
-import type { ConversionResult } from './converters';
-import { computeTokenMetrics } from './tokens';
+import type { ConversionResult } from './types';
 
 const SAMPLE_RAW_EXTRACTED = `
 ACME INFRASTRUCTURE SYSTEMS  —  CONFIDENTIAL ENGINEERING REPORT  —  PAGE 1 OF 18
@@ -64,7 +63,8 @@ retrieval:
 \`\`\`
 `;
 
-export function loadSampleDocument(): ConversionResult {
+export async function loadSampleDocument(): Promise<ConversionResult> {
+  const { computeTokenMetrics } = await import('./tokens');
   const byteSize = new TextEncoder().encode(SAMPLE_RAW_EXTRACTED).length;
   return {
     fileName: 'quarterly-rag-architecture-2026.md',

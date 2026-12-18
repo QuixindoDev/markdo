@@ -1,4 +1,5 @@
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
+import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 function strictProductionCsp(): Plugin {
@@ -28,6 +29,11 @@ function strictProductionCsp(): Plugin {
 
 export default defineConfig({
   plugins: [react(), strictProductionCsp()],
+  worker: { format: 'es' },
+  test: {
+    // The app uses the browser build of mammoth (ArrayBuffer input); tests must too.
+    alias: { mammoth: 'mammoth/mammoth.browser.js' },
+  },
   build: {
     target: 'es2022',
     // Inlined data: fonts would be blocked by the CSP's font-src 'self'.
