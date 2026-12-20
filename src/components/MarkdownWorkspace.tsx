@@ -192,7 +192,7 @@ export function MarkdownWorkspace({
         }}
       />
 
-      <div className="savings-banner">
+      <div className="savings-banner" data-format={result.format}>
         <div className="savings-banner-copy">
           <button type="button" className="btn btn-compact" onClick={onOpenSummary}>
             View savings (-{savedPercent}%)
@@ -304,6 +304,7 @@ export function MarkdownWorkspace({
               role="tab"
               aria-selected={i === activeIndex}
               className={`file-tab ${i === activeIndex ? 'is-active' : ''}`}
+              data-format={r.format}
               onClick={() => onSelect(i)}
               title={r.fileName}
             >

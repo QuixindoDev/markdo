@@ -36,8 +36,6 @@ export function App() {
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [usage, setUsage] = useState(loadUsageStats);
-  // Size of documents converted in this tab. Memory only: nothing is stored.
-  const [sessionBytes, setSessionBytes] = useState(0);
   const busyRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   const resultsRef = useRef(results);
@@ -52,15 +50,12 @@ export function App() {
       setSummaryOpen(true);
       // The built-in sample is a demo, not the user's work.
       let totals = usage;
-      let bytes = 0;
       for (const r of converted) {
         if (!r.isSample) {
           totals = addConversion(totals, r.metrics.savedTokens);
-          bytes += r.fileSizeBytes;
         }
       }
       setUsage(totals);
-      if (bytes > 0) setSessionBytes((n) => n + bytes);
     },
     [usage]
   );
@@ -265,7 +260,6 @@ export function App() {
       <ImpactFooter
         tokensSaved={usage.tokensSaved}
         docsProcessed={usage.docsProcessed}
-        sessionBytes={sessionBytes}
         onReset={() => setUsage(resetUsageStats())}
       />
     </div>

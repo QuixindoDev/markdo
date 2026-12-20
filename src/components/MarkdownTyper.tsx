@@ -9,6 +9,9 @@ const SCRIPT = [
   '[Image omitted]',
 ].join('\n');
 
+const lineKind = (line: string) =>
+  line.startsWith('#') ? 'md-h' : line.startsWith('|') ? 'md-t' : line.startsWith('[') ? 'md-i' : '';
+
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
   typeof window.matchMedia === 'function' &&
@@ -52,7 +55,14 @@ export function MarkdownTyper() {
         <span className="dz-demo-tag">.md</span>
       </div>
       <pre className="dz-demo-body">
-        {SCRIPT.slice(0, count)}
+        {SCRIPT.slice(0, count)
+          .split('\n')
+          .map((line, i, all) => (
+            <span key={i} className={`md-line ${lineKind(line)}`}>
+              {line}
+              {i < all.length - 1 ? '\n' : ''}
+            </span>
+          ))}
         <span className="dz-demo-caret" />
       </pre>
     </div>

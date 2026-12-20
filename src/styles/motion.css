@@ -443,3 +443,148 @@
   background-color: var(--color-error);
   animation-duration: 0.8s;
 }
+
+/* =====================================================================
+   Colour layer: flat colour blocks, bars and marks (no gradients/shadows)
+   ===================================================================== */
+
+/* Format colour hooks */
+[data-format='pdf']  { --fmt: var(--fmt-pdf); }
+[data-format='docx'] { --fmt: var(--fmt-docx); }
+[data-format='pptx'] { --fmt: var(--fmt-pptx); }
+[data-format='xlsx'] { --fmt: var(--fmt-xlsx); }
+[data-format='csv']  { --fmt: var(--fmt-csv); }
+[data-format='html'],
+[data-format='json'] { --fmt: var(--fmt-html); }
+[data-format='md'],
+[data-format='txt'],
+[data-format='text'],
+[data-format='clipboard'] { --fmt: var(--color-ink); }
+
+/* Dropzone: warm tinted stage, solid orange icon, highlighter on a word */
+.dropzone-stage { background-color: var(--color-paper); }
+
+.dropzone-box { background-color: var(--color-orange-bg); }
+.dropzone-box.is-drag-active { background-color: var(--color-mark); }
+
+.dropzone-icon-box {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.dropzone-icon-box svg { stroke: var(--color-ink); }
+
+.dropzone-box:hover .dropzone-icon-box {
+  border-color: var(--color-ink);
+  background-color: var(--color-accent);
+}
+
+.word-mark {
+  background-color: var(--color-mark);
+  color: #111111;
+  padding: 0 0.12em;
+  margin: 0 -0.12em;
+}
+
+.dz-guide { background-color: var(--color-ink-muted); opacity: 0; }
+.dropzone-box[data-guides='on'] .dz-guide { opacity: 0.35; }
+.dz-readout { background-color: transparent; }
+
+/* Format chips carry their colour */
+.format-chip {
+  border-color: var(--fmt, var(--color-hairline));
+  border-left-width: 4px;
+  background-color: var(--color-paper);
+}
+
+.format-chip:hover {
+  background-color: var(--fmt, var(--color-ink));
+  border-color: var(--fmt, var(--color-ink));
+  color: #ffffff;
+}
+
+.format-chip[data-format='pptx']:hover { color: #111111; }
+
+/* Output preview panel: coloured markdown */
+.dz-demo { background-color: var(--color-paper); border-color: var(--color-ink); }
+.dz-demo-bar {
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+  border-bottom-color: var(--color-ink);
+}
+.dz-demo-tag { color: var(--color-mark); }
+.md-h { color: var(--color-info); font-weight: 700; }
+.md-t { color: var(--color-good); }
+.md-i { color: var(--fmt-pptx); }
+
+/* Header + footer */
+.header-egress-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background-color: var(--color-good-bg);
+  border-color: var(--color-good);
+}
+
+.header-egress-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background-color: var(--color-good);
+  animation: blink 2.2s ease-in-out infinite;
+}
+
+.impact-counter-item:nth-child(1) .impact-number { color: var(--color-good); }
+.impact-counter-item:nth-child(2) .impact-number { color: var(--color-info); }
+
+.footer-status-square { background-color: var(--color-good); }
+.footer-status-square.is-alert { background-color: var(--color-error); }
+
+/* Progress */
+.progress-track { background-color: var(--color-paper-subtle); border-color: var(--color-ink); }
+.progress-fill { background-color: var(--color-accent); }
+.progress-fill::after { background-color: #ffffff; opacity: 0.45; }
+
+/* Workspace */
+.savings-banner {
+  background-color: var(--color-good-bg);
+  border-left-color: var(--fmt, var(--color-good));
+}
+
+.savings-banner .btn-primary { background-color: var(--color-ink); }
+
+.savings-banner .btn:not(.btn-primary):not(.btn-muted) {
+  background-color: var(--color-paper);
+}
+
+.pane-toolbar { border-left-color: var(--fmt, var(--color-accent)); }
+
+.file-tab::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  background-color: var(--fmt, var(--color-ink-muted));
+}
+
+.file-tab.is-active { border-bottom-color: var(--fmt, var(--color-accent)); }
+
+.segmented-btn.is-active { background-color: var(--color-info); color: #ffffff; }
+
+/* Dialog */
+.savings-dialog { border-color: var(--color-ink); }
+.savings-dialog-body > header {
+  margin: -28px -28px 0;
+  padding: 24px 28px 20px;
+  background-color: var(--color-good-bg);
+  border-bottom: 1px solid var(--color-ink);
+}
+.savings-dialog-title { color: var(--color-good); }
+.savings-bar { background-color: var(--color-ink-muted); }
+.savings-bar--after { background-color: var(--color-good); }
+.savings-bar-track { background-color: var(--color-paper-subtle); }
+
+@media (max-width: 960px) {
+  .savings-dialog-body > header { margin: -20px -20px 0; padding: 18px 20px 16px; }
+}

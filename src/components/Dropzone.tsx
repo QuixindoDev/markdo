@@ -118,7 +118,10 @@ export function Dropzone({
             {TITLE.split(' ').map((word, i) => (
               <span key={i}>
                 <span className="word-mask">
-                  <span className="word" style={reveal(i + 1)}>
+                  <span
+                    className={`word ${word.startsWith('documents') ? 'word-mark' : ''}`}
+                    style={reveal(i + 1)}
+                  >
                     {word}
                   </span>
                 </span>{' '}
@@ -164,7 +167,12 @@ export function Dropzone({
         <div className="supported-formats" aria-label="Supported formats">
           <span className="supported-label reveal" style={reveal(10)}>SUPPORTED:</span>
           {['.PDF', '.DOCX', '.PPTX', '.XLSX', 'CLIPBOARD'].map((label, i) => (
-            <span key={label} className="format-chip reveal" style={reveal(11 + i)}>
+            <span
+              key={label}
+              className="format-chip reveal"
+              data-format={label.replace('.', '').toLowerCase()}
+              style={reveal(11 + i)}
+            >
               {label}
             </span>
           ))}

@@ -12,6 +12,23 @@
   --color-error: #B42318;
   --color-error-bg: #FEF3F2;
 
+  /* Colour system: flat signal colours, used as blocks, bars and marks. */
+  --color-good: #0E9F5B;
+  --color-good-bg: #E4F5EC;
+  --color-info: #2457F5;
+  --color-info-bg: #E6EDFF;
+  --color-mark: #FFD84D;
+  --color-orange-bg: #FFEBE0;
+  --fmt-pdf: #E5412D;
+  --fmt-docx: #2457F5;
+  --fmt-pptx: #F29D00;
+  --fmt-xlsx: #0E9F5B;
+  --fmt-csv: #0E8F9C;
+  --fmt-html: #7B4DFF;
+  --fmt-md: #57554F;
+  --fmt-txt: #57554F;
+  --fmt-json: #7B4DFF;
+
   /* Typography */
   --font-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -51,5 +68,17 @@
     --color-hairline-strong: #f1efea;
     --color-error: #ff8a7a;
     --color-error-bg: #2a1512;
+    --color-good: #3DD68C;
+    --color-good-bg: #12281d;
+    --color-info: #7B9BFF;
+    --color-info-bg: #16203f;
+    --color-mark: #8a6d00;
+    --color-orange-bg: #33190d;
+    --fmt-pdf: #FF6B57;
+    --fmt-docx: #7B9BFF;
+    --fmt-pptx: #FFB938;
+    --fmt-xlsx: #3DD68C;
+    --fmt-csv: #3CC8D6;
+    --fmt-html: #A58BFF;
   }
 }

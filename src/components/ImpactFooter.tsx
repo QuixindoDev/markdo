@@ -1,24 +1,18 @@
-import { formatBytes } from '../lib/format';
-import { useCountUp } from '../lib/useCountUp';
 import { useOutboundRequests } from '../lib/useOutboundRequests';
 import { RollingNumber } from './RollingNumber';
 
 interface ImpactFooterProps {
   tokensSaved: number;
   docsProcessed: number;
-  /** Bytes of documents converted in this tab (memory only, never stored). */
-  sessionBytes: number;
   onReset: () => void;
 }
 
 export function ImpactFooter({
   tokensSaved,
   docsProcessed,
-  sessionBytes,
   onReset,
 }: ImpactFooterProps) {
   const outbound = useOutboundRequests();
-  const animatedBytes = useCountUp(sessionBytes, 900);
 
   return (
     <footer className="impact-footer">
@@ -39,9 +33,8 @@ export function ImpactFooter({
           aria-hidden="true"
         />
         <span className="footer-status-text" aria-live="polite">
-          {formatBytes(animatedBytes).toUpperCase()} PROCESSED HERE ·{' '}
           {outbound === 0
-            ? '0 KB UPLOADED'
+            ? 'PRIVATE · RUNS IN THIS BROWSER'
             : `${outbound} EXTERNAL REQUEST${outbound > 1 ? 'S' : ''} DETECTED`}
         </span>
         {(tokensSaved > 0 || docsProcessed > 0) && (
