@@ -87,7 +87,7 @@ Markdo behaves like an architectural drafting sheet and mechanical split-flap co
 **Key Characteristics:**
 - Single-viewport (`100dvh`) desktop layout with internal scroll inside the converted Markdown pane only.
 - Zero shadows, zero gradients, and zero rounded SaaS card shells (`0px` corner radius across all controls and containers).
-- Orange (`#FF4D00`) as the lead accent, supported by flat signal colours (green, blue, yellow) and one colour per file format.
+- Orange (`#FF4D00`) as the lead accent, green for savings, and small per-format colour squares.
 - Self-hosted `@fontsource` fonts bundled locally to enforce `connect-src 'none'` zero-network CSP after initial load.
 
 ## Colors
@@ -106,7 +106,7 @@ Restrained archival paper palette anchored by deep ink and one high-chroma signa
 
 ### Named Rules
 
-**Flat colour, still no effects.** International Orange stays the primary signal (icon block, progress fill, kinetic `c`, caret). A small set of supporting flat colours adds life: green (`#0E9F5B`) for savings and privacy status, blue (`#2457F5`) for headings and the docs counter, highlighter yellow (`#FFD84D`) as a single text mark and drag-over fill, plus one colour per file format (PDF red, DOCX blue, PPTX amber, XLSX green, CSV teal). Colour is applied as solid blocks, bars, dots and left rules only: never gradients, shadows or blurs.
+**Paper and ink lead; colour is a small flat mark.** International Orange stays the main signal (icon, progress fill, kinetic `c`, caret, drag-over). Green (`#0E9F5B`) marks savings and the privacy status, and each file format gets a 7px coloured square on its chip and tab (PDF red, DOCX blue, PPTX amber, XLSX green). No colour washes, tinted panels, gradients, shadows or blurs.
 
 ## Typography
 

@@ -119,7 +119,7 @@ export function Dropzone({
               <span key={i}>
                 <span className="word-mask">
                   <span
-                    className={`word ${word.startsWith('documents') ? 'word-mark' : ''}`}
+                    className="word"
                     style={reveal(i + 1)}
                   >
                     {word}
