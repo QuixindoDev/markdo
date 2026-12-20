@@ -438,3 +438,8 @@
     transition-delay: 0ms !important;
   }
 }
+
+.footer-status-square.is-alert {
+  background-color: var(--color-error);
+  animation-duration: 0.8s;
+}
