@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { formatBytes } from '../lib/format';
+import { useCountUp } from '../lib/useCountUp';
 import type { ConversionResult } from '../lib/types';
 
 interface SavingsDialogProps {
@@ -30,8 +31,6 @@ export function SavingsDialog({
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  if (results.length === 0) return null;
-
   const per = results.map((r, i) => {
     const clean = cleanTokens[i] ?? r.metrics.cleanTokens;
     const saved = Math.max(0, r.metrics.originalTokens - clean);
@@ -53,6 +52,10 @@ export function SavingsDialog({
   const afterWidth = originalTokens > 0 ? Math.max(1.5, (cleanTotal / originalTokens) * 100) : 0;
   const single = results.length === 1 ? results[0] : null;
   const allPdf = results.every((r) => r.format === 'pdf');
+  // Replays from zero every time the dialog opens.
+  const animatedSaved = useCountUp(savedTokens, 1100, open);
+
+  if (results.length === 0) return null;
 
   const rows: Array<[string, string]> = [
     [
@@ -103,7 +106,7 @@ export function SavingsDialog({
               : `${results.length} files · ${formatBytes(sum((r) => r.fileSizeBytes))}`}
           </p>
           <h2 id="savings-title" className="savings-dialog-title">
-            Saved {savedTokens.toLocaleString()} tokens
+            Saved {animatedSaved.toLocaleString()} tokens
           </h2>
           <p className="savings-dialog-sub">
             {originalTokens.toLocaleString()} → {cleanTotal.toLocaleString()} tokens · -

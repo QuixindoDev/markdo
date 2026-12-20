@@ -18,7 +18,10 @@ export function ConversionProgress({
   return (
     <section className="progress-stage" aria-label="Conversion progress">
       <div className="progress-panel">
-        <p className="progress-file">{fileName}</p>
+        <p className="progress-file">
+          <span className="progress-status" aria-hidden="true" />
+          {fileName}
+        </p>
         <h1 className="progress-title">{title}</h1>
         <div
           className="progress-track"
